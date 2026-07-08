@@ -4,6 +4,10 @@ Minimal task manager built with Vue 3 and TypeScript.
 
 TaskFlow is a clean portfolio project focused on frontend architecture, state management and user experience.
 
+## Live Demo
+
+https://tam0kuno.github.io/taskflow/
+
 ## Features
 
 - Create, edit and delete tasks
