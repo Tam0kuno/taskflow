@@ -2,7 +2,7 @@
 import type { Task, TaskStatus } from '../types/task'
 import { useTasksStore } from '../stores/tasks.store'
 
-defineProps<{
+const props = defineProps<{
   task: Task
 }>()
 
@@ -14,22 +14,34 @@ const statuses: { label: string; value: TaskStatus }[] = [
   { label: 'In Progress', value: 'in-progress' },
   { label: 'Done', value: 'done' }
 ]
+
+function openTask() {
+  tasksStore.openEditTaskModal(props.task.id)
+}
+
+function deleteTask() {
+  tasksStore.deleteTask(props.task.id)
+}
 </script>
 
 <template>
-  <article class="task-card">
+  <article class="task-card" @click="openTask">
     <div class="task-card-top">
       <span class="priority" :class="task.priority">
         {{ task.priority }}
       </span>
 
-      <button class="ghost-button" @click="tasksStore.deleteTask(task.id)">
+      <button
+          class="ghost-button"
+          type="button"
+          @click.stop="deleteTask"
+      >
         Delete
       </button>
     </div>
 
     <h3>{{ task.title }}</h3>
-    <p>{{ task.description }}</p>
+    <p>{{ task.description || 'No description provided.' }}</p>
 
     <div class="task-meta">
       <span v-if="task.deadline">
@@ -38,6 +50,7 @@ const statuses: { label: string; value: TaskStatus }[] = [
 
       <select
           :value="task.status"
+          @click.stop
           @change="tasksStore.updateTask(task.id, {
           status: ($event.target as HTMLSelectElement).value as TaskStatus
         })"

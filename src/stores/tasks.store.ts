@@ -45,6 +45,9 @@ export const useTasksStore = defineStore('tasks', () => {
     const statusFilter = ref<'all' | TaskStatus>('all')
     const priorityFilter = ref<'all' | TaskPriority>('all')
 
+    const isTaskModalOpen = ref(false)
+    const editingTaskId = ref<string | null>(null)
+
     watch(
         tasks,
         value => saveToStorage(STORAGE_KEY, value),
@@ -70,6 +73,12 @@ export const useTasksStore = defineStore('tasks', () => {
         })
     })
 
+    const selectedTask = computed(() => {
+        if (!editingTaskId.value) return null
+
+        return tasks.value.find(task => task.id === editingTaskId.value) ?? null
+    })
+
     const totalTasks = computed(() => tasks.value.length)
 
     const completedTasks = computed(() =>
@@ -79,6 +88,21 @@ export const useTasksStore = defineStore('tasks', () => {
     const highPriorityTasks = computed(() =>
         tasks.value.filter(task => task.priority === 'high').length
     )
+
+    function openCreateTaskModal() {
+        editingTaskId.value = null
+        isTaskModalOpen.value = true
+    }
+
+    function openEditTaskModal(id: string) {
+        editingTaskId.value = id
+        isTaskModalOpen.value = true
+    }
+
+    function closeTaskModal() {
+        isTaskModalOpen.value = false
+        editingTaskId.value = null
+    }
 
     function createTask(payload: {
         title: string
@@ -101,7 +125,10 @@ export const useTasksStore = defineStore('tasks', () => {
         })
     }
 
-    function updateTask(id: string, payload: Partial<Omit<Task, 'id' | 'createdAt'>>) {
+    function updateTask(
+        id: string,
+        payload: Partial<Omit<Task, 'id' | 'createdAt' | 'updatedAt'>>
+    ) {
         const task = tasks.value.find(item => item.id === id)
 
         if (!task) return
@@ -114,10 +141,15 @@ export const useTasksStore = defineStore('tasks', () => {
 
     function deleteTask(id: string) {
         tasks.value = tasks.value.filter(task => task.id !== id)
+
+        if (editingTaskId.value === id) {
+            closeTaskModal()
+        }
     }
 
     function clearTasks() {
         tasks.value = []
+        closeTaskModal()
     }
 
     return {
@@ -125,10 +157,16 @@ export const useTasksStore = defineStore('tasks', () => {
         search,
         statusFilter,
         priorityFilter,
+        isTaskModalOpen,
+        editingTaskId,
+        selectedTask,
         filteredTasks,
         totalTasks,
         completedTasks,
         highPriorityTasks,
+        openCreateTaskModal,
+        openEditTaskModal,
+        closeTaskModal,
         createTask,
         updateTask,
         deleteTask,

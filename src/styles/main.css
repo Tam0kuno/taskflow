@@ -543,4 +543,12 @@ textarea:focus {
     .secondary-button {
         width: 100%;
     }
+
+    .task-card {
+        cursor: pointer;
+    }
+
+    .modal-actions .danger-button {
+        margin-right: auto;
+    }
 }

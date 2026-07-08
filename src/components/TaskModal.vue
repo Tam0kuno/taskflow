@@ -1,13 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useTasksStore } from '../stores/tasks.store'
 import type { TaskPriority, TaskStatus } from '../types/task'
 
-const emit = defineEmits<{
-  close: []
-}>()
-
 const tasksStore = useTasksStore()
+
+const selectedTask = computed(() => tasksStore.selectedTask)
+const isEditing = computed(() => Boolean(selectedTask.value))
 
 const title = ref('')
 const description = ref('')
@@ -15,31 +14,66 @@ const status = ref<TaskStatus>('backlog')
 const priority = ref<TaskPriority>('medium')
 const deadline = ref('')
 
-function submitTask() {
-  if (!title.value.trim()) return
+watch(
+    selectedTask,
+    task => {
+      title.value = task?.title ?? ''
+      description.value = task?.description ?? ''
+      status.value = task?.status ?? 'backlog'
+      priority.value = task?.priority ?? 'medium'
+      deadline.value = task?.deadline ?? ''
+    },
+    { immediate: true }
+)
 
-  tasksStore.createTask({
+function submitTask() {
+  if (!title.value.trim()) {
+    return
+  }
+
+  const payload = {
     title: title.value.trim(),
     description: description.value.trim(),
     status: status.value,
     priority: priority.value,
     deadline: deadline.value || null
-  })
+  }
 
-  emit('close')
+  if (selectedTask.value) {
+    tasksStore.updateTask(selectedTask.value.id, payload)
+  } else {
+    tasksStore.createTask(payload)
+  }
+
+  tasksStore.closeTaskModal()
+}
+
+function deleteCurrentTask() {
+  if (!selectedTask.value) return
+
+  tasksStore.deleteTask(selectedTask.value.id)
 }
 </script>
 
 <template>
-  <div class="modal-backdrop" @click.self="emit('close')">
+  <div class="modal-backdrop" @click.self="tasksStore.closeTaskModal">
     <section class="modal">
       <div class="modal-header">
         <div>
-          <p class="eyebrow">New task</p>
-          <h2>Create task</h2>
+          <p class="eyebrow">
+            {{ isEditing ? 'Edit task' : 'New task' }}
+          </p>
+
+          <h2>
+            {{ isEditing ? 'Update task' : 'Create task' }}
+          </h2>
         </div>
 
-        <button class="icon-button" @click="emit('close')">
+        <button
+            class="icon-button"
+            type="button"
+            @click="tasksStore.closeTaskModal"
+        >
           ×
         </button>
       </div>
@@ -93,12 +127,25 @@ function submitTask() {
         </label>
 
         <div class="modal-actions">
-          <button type="button" class="secondary-button" @click="emit('close')">
+          <button
+              v-if="isEditing"
+              type="button"
+              class="danger-button"
+              @click="deleteCurrentTask"
+          >
+            Delete
+          </button>
+
+          <button
+              type="button"
+              class="secondary-button"
+              @click="tasksStore.closeTaskModal"
+          >
             Cancel
           </button>
 
           <button type="submit" class="primary-button">
-            Create task
+            {{ isEditing ? 'Save changes' : 'Create task' }}
           </button>
         </div>
       </form>

@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
 import TaskBoard from '../components/TaskBoard.vue'
 import TaskFilters from '../components/TaskFilters.vue'
 import TaskModal from '../components/TaskModal.vue'
 import { useTasksStore } from '../stores/tasks.store'
 
 const tasksStore = useTasksStore()
-const isTaskModalOpen = ref(false)
 </script>
 
 <template>
@@ -21,7 +19,11 @@ const isTaskModalOpen = ref(false)
       </div>
 
       <div class="hero-actions">
-        <button class="primary-button" @click="isTaskModalOpen = true">
+        <button
+            class="primary-button"
+            type="button"
+            @click="tasksStore.openCreateTaskModal"
+        >
           + New Task
         </button>
       </div>
@@ -47,9 +49,6 @@ const isTaskModalOpen = ref(false)
     <TaskFilters />
     <TaskBoard />
 
-    <TaskModal
-        v-if="isTaskModalOpen"
-        @close="isTaskModalOpen = false"
-    />
+    <TaskModal v-if="tasksStore.isTaskModalOpen" />
   </main>
 </template>
